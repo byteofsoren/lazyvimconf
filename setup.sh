@@ -1,68 +1,93 @@
 #!/bin/bash
+#========================================
+# Globlas
+#========================================
+NEOVIMDIR="$HOME/.config/nvim"
+NEOVIMREPO="$(pwd)/nvim-conf"
 
 #========================================
-# GLOBAL variable
-NVIMDIR="${HOME}/.config/nvim"
-NVIMPLUGINDIR="${NVIMDIR}/lua/plugins"
-NVIMKEYBOARDDIR="${NVIMDIR}/lua/config/"
-REPO="$(pwd)"
-if [[ ! -e "$NVIMDIR" ]]; then
-  echo "$NVIMDIR did not exist"
-  exit 1
-fi
-if [[ ! -e "$NVIMPLUGINDIR" ]]; then
-  echo "$NVIMPLUGINDIR did not exist"
-  exit 1
-fi
-if [[ ! -e "$NVIMKEYBOARDDIR" ]]; then
-  echo "$NVIMKEYBOARDDIR did not exist"
-  exit 1
-fi
-echo "NVIMDIR=$NVIMDIR"
-echo "NVIMPLUGINDIR=$NVIMPLUGINDIR"
-echo "NVIMKEYBOARDDIR=$NVIMKEYBOARDDIR"
-echo "REPO=$REPO"
+
 #========================================
+# Install neovim
+#========================================
+install_lazy() {
 
-symlink_files() {
-  # Plugins
-  local condifdir="$1"
-  local repodir="$2"
-  echo "${repodir^} install"
-  while IFS= read -r -d '' file; do
-    #command ...
-    fname=$(basename "$file")
-    local target="${condifdir}/$fname"
-    # echo "file=$file | fname=$fname"
-    # echo "target=$target"
-    if [[ -e "$target" && -L "$target" ]]; then
-      echo "File Exists $target is a symlink"
-      break
-    elif [[ -e "$target" ]]; then
-      echo "File Exists $target is not our file"
-      break
-    fi
-    echo "Install plugin ->${target}<-"
-    ln --symbolic "$file" "$target"
-  done < <(find "$REPO/${repodir}" -type f -name "*.lua" -print0)
-
+  echo "Start installing"
+  if [[ -e "$NEOVIMDIR" && -L "$NEOVIMDIR" ]]; then
+    echo "Our lazy is installed do nothing!"
+    return 0
+  elif [[ -e "$NEOVIMDIR" && ! -L "$NEOVIMDIR" ]]; then
+    echo "The $NEOVIMDIR existed and was not a symlink"
+    echo "Remove {$NEOVIMDIR}?"
+    while true; do
+      local ans
+      read -r -n 1 -p "Remove Yes/no: "
+      if [[ "$ans" == "Y" || "$ans" == "y" ]]; then
+        echo "Removing the $NEOVIMDIR!"
+        rm -rf "$NEOVIMDIR"
+      elif [[ "$ans" == "N" || "$ans" == "n" ]]; then
+        echo "Did not remove the $NEOVIMDIR"
+        echo "Exiting"
+        return 1
+      else
+        echo "Did not understand command Y/n only."
+        continue
+      fi
+    done
+  elif [[ ! -e "$NEOVIMDIR" && -L "$NEOVIMDIR" ]]; then
+    echo "Do not exist but it is a symlink"
+    return 1
+  fi
+  echo "Installing"
+  ## Install here
+  ln -s "$NEOVIMREPO" "$NEOVIMDIR"
+  if [[ -e "$NEOVIMDIR" && -L "$NEOVIMDIR" ]]; then
+    echo "Done!"
+  else
+    echo "ERROR: Something went wrong. Symlink was not produced"
+  fi
 }
 
-OPTIONS=$(getopt -o sR --long help -- "$@")
+remove_lazy() {
+  # Removing lazy
+  echo "Start removing the Lazy"
+  if [[ -e "$NEOVIMDIR" && -L "$NEOVIMDIR" ]]; then
+    echo "Remove"
+    unlink "$NEOVIMDIR"
+  else
+    echo "Error"
+    return 1
+  fi
+}
+
+show_help() {
+  echo "Install LazyVim"
+  echo "  -s Install the neovim dir so that,"
+  echo "     ~/.config/nvim points to ./vim-conf"
+  echo "  -R Remove the ~/.config/nvim"
+  echo "  -h Show this help"
+  echo "  --help Show this help"
+}
+
+OPTIONS=$(getopt -o hsR --long help -- "$@")
 eval set -- "$OPTIONS"
 
 while true; do
   case "$1" in
   -s)
-    echo "Install"
-    symlink_files "$NVIMPLUGINDIR" "plugins"
-    symlink_files "$NVIMKEYBOARDDIR" "keyboard"
+    install_lazy
+    shift
     ;;
   -R)
-    echo "Remove installation"
+    remove_lazy
+    shift
+    ;;
+  -h)
+    show_help
+    shift
     ;;
   --help)
-    echo "Long option 2 with argument $2"
+    show_help
     shift
     ;;
   --)
@@ -74,5 +99,4 @@ while true; do
     exit 1
     ;;
   esac
-  shift
 done
