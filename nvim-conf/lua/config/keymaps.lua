@@ -14,3 +14,17 @@ vim.keymap.set("n", "<F6>", function()
     vim.notify("Set English (en)", vim.log.levels.INFO)
   end
 end, { desc = "Toggle spelllang between en and sv" })
+
+-- Change the movment keys when in visual mode from alt+j, alt+k to shift+j and shift+k
+-- Move selected lines down
+vim.keymap.set("v", "J", ":m '>+1<CR>gv=gv", { desc = "Move Down", noremap = true, silent = true })
+-- Move selected lines up
+vim.keymap.set("v", "K", ":m '<-2<CR>gv=gv", { desc = "Move Up", noremap = true, silent = true })
+
+-- Neo-tree
+vim.keymap.set(
+  "n",
+  "<leader>ct",
+  "<cmd>Neotree document_symbols toggle<cr>",
+  { desc = "Toggle Document Symbols (Neo-tree)" }
+)
